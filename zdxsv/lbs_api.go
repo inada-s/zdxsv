@@ -331,9 +331,8 @@ type StatusUser struct {
 	Team     string `json:"team"`
 	UDP      string `json:"udp"`
 	Platform string `json:"platform"`
-	// LobbyID, LobbyName: the lobby the user is in or battles from, 0 and empty for none.
-	LobbyID   uint16 `json:"lobby_id"`
-	LobbyName string `json:"lobby_name"`
+	// LobbyID: the lobby the user is in or battles from, 0 for none.
+	LobbyID uint16 `json:"lobby_id"`
 }
 
 // PlatformCount counts the users of one platform.
@@ -357,12 +356,11 @@ type Status struct {
 
 func newStatusUser(u ZproxyUser) StatusUser {
 	user := StatusUser{
-		UserID:    u.UserID,
-		Name:      u.Name,
-		Team:      u.Team,
-		Platform:  u.Platform,
-		LobbyID:   u.LobbyID,
-		LobbyName: lobbyName(u.LobbyID),
+		UserID:   u.UserID,
+		Name:     u.Name,
+		Team:     u.Team,
+		Platform: u.Platform,
+		LobbyID:  u.LobbyID,
 	}
 	if user.Platform == "" {
 		user.Platform = PlatformConsole

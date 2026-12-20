@@ -107,8 +107,7 @@ func TestMakeStatusPlatforms(t *testing.T) {
 	if c := s.Platforms[PlatformEmu]; c.LobbyUserCount != 2 || c.BattleUserCount != 1 {
 		t.Errorf("emulator %+v", *c)
 	}
-	if s.LobbyUsers[1].UDP != "○" || s.LobbyUsers[1].LobbyID != 3 || s.LobbyUsers[1].LobbyName != "グレートキャニオン" ||
-		s.LobbyUsers[2].Platform != PlatformConsole || s.LobbyUsers[2].LobbyID != 0 || s.LobbyUsers[2].LobbyName != "" {
+	if s.LobbyUsers[1].UDP != "○" || s.LobbyUsers[1].LobbyID != 3 || s.LobbyUsers[2].Platform != PlatformConsole || s.LobbyUsers[2].LobbyID != 0 {
 		t.Errorf("users %+v", s.LobbyUsers)
 	}
 }
@@ -136,7 +135,7 @@ func TestAPIStatus(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err, w.Body.String())
 	}
-	if len(body.LobbyUsers) != 2 || body.LobbyUsers[0].LobbyID != 2 || body.LobbyUsers[0].LobbyName != "シアトル" || body.Platforms[PlatformConsole].LobbyUserCount != 2 || body.NowDate == "" {
+	if len(body.LobbyUsers) != 2 || body.LobbyUsers[0].LobbyID != 2 || body.Platforms[PlatformConsole].LobbyUserCount != 2 || body.NowDate == "" {
 		t.Errorf("body %s", w.Body.String())
 	}
 	// a second request within statusMaxAge reuses the answer

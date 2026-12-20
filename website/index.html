@@ -254,10 +254,14 @@ function statusUser(u) {
     name: u.name || u.Name || "",
     udp: u.udp || u.UDP || "",
     platform: u.platform || u.Platform || "",
-    lobby_id: u.lobby_id || 0,
-    lobby_name: u.lobby_name || ""
+    lobby_id: u.lobby_id || 0
   };
 }
+// The game's names of lobbies 1 to 25.
+var lobbyNames = ["", "ケネディポート", "シアトル", "グレートキャニオン", "太平洋", "ジャブロー", "ジャブロー2", "ジャブロー地下",
+  "ホンコンシティ", "黒海湾岸森林地帯", "オデッサ", "ベルファスト", "ダカール", "キリマンジャロ", "グリーンノア宙域", "グリーンノア1",
+  "コロニーレーザー内部", "グリプス宙域", "アクシズ宙域", "衛星軌道", "サイド2宙域", "フォン・ブラウン", "ゼダンの門", "月面",
+  "アクシズ表面", "イベント"];
 function updateOnlineUser(t, users) {
   t.textContent = "";
   users.sort(function(a, b) { return a.lobby_id - b.lobby_id || (a.user_id < b.user_id ? -1 : a.user_id > b.user_id ? 1 : 0); });
@@ -267,7 +271,7 @@ function updateOnlineUser(t, users) {
       lobbyID = u.lobby_id;
       var head = t.insertRow(-1).insertCell(-1);
       head.colSpan = 3;
-      head.textContent = u.lobby_name;
+      head.textContent = lobbyNames[u.lobby_id] || "ロビー" + u.lobby_id;
       head.className = "z-lobby";
     }
     var r = t.insertRow(-1);
