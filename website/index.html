@@ -253,13 +253,23 @@ function statusUser(u) {
     user_id: u.user_id || u.UserID || "",
     name: u.name || u.Name || "",
     udp: u.udp || u.UDP || "",
-    platform: u.platform || u.Platform || ""
+    platform: u.platform || u.Platform || "",
+    lobby_id: u.lobby_id || 0,
+    lobby_name: u.lobby_name || ""
   };
 }
 function updateOnlineUser(t, users) {
   t.textContent = "";
-  users.sort(function(a, b) { return a.user_id < b.user_id ? -1 : a.user_id > b.user_id ? 1 : 0; });
+  users.sort(function(a, b) { return a.lobby_id - b.lobby_id || (a.user_id < b.user_id ? -1 : a.user_id > b.user_id ? 1 : 0); });
+  var lobbyID = 0;
   users.forEach(function(u) {
+    if (u.lobby_id != lobbyID) {
+      lobbyID = u.lobby_id;
+      var head = t.insertRow(-1).insertCell(-1);
+      head.colSpan = 3;
+      head.textContent = u.lobby_name;
+      head.className = "z-lobby";
+    }
     var r = t.insertRow(-1);
     var id = r.insertCell(-1);
     id.textContent = "【" + u.user_id + "】";

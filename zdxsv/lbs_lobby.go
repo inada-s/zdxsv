@@ -10,6 +10,23 @@ const roomCount = 5
 
 const LobbyCount = 26
 
+// lobbyNames: the names the game shows for lobbies 1 to 25. They are on the game disc; the
+// server never sends them.
+var lobbyNames = [LobbyCount]string{
+	1: "ケネディポート", 2: "シアトル", 3: "グレートキャニオン", 4: "太平洋", 5: "ジャブロー",
+	6: "ジャブロー2", 7: "ジャブロー地下", 8: "ホンコンシティ", 9: "黒海湾岸森林地帯", 10: "オデッサ",
+	11: "ベルファスト", 12: "ダカール", 13: "キリマンジャロ", 14: "グリーンノア宙域", 15: "グリーンノア1",
+	16: "コロニーレーザー内部", 17: "グリプス宙域", 18: "アクシズ宙域", 19: "衛星軌道", 20: "サイド2宙域",
+	21: "フォン・ブラウン", 22: "ゼダンの門", 23: "月面", 24: "アクシズ表面", 25: "イベント",
+}
+
+func lobbyName(lobbyID uint16) string {
+	if int(lobbyID) < len(lobbyNames) {
+		return lobbyNames[lobbyID]
+	}
+	return ""
+}
+
 type LbsLobby struct {
 	ID         uint16
 	Platform   string

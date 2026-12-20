@@ -1251,3 +1251,11 @@ func TestPlatformFromInfo(t *testing.T) {
 		}
 	}
 }
+
+func TestLobbyName(t *testing.T) {
+	for id, want := range map[uint16]string{0: "", 1: "ケネディポート", 25: "イベント", LobbyCount: "", 0xffff: ""} {
+		if got := lobbyName(id); got != want {
+			t.Errorf("lobby %d: %q, want %q", id, got, want)
+		}
+	}
+}

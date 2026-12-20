@@ -269,6 +269,9 @@ func (app *Lbs) status() *StatusResponse {
 			UDP:      time.Since(u.proxyRegTime).Seconds() < 20,
 			Platform: u.Platform,
 		}
+		if u.Lobby != nil {
+			user.LobbyID = u.Lobby.ID
+		}
 		res.LobbyUsers = append(res.LobbyUsers, user)
 	}
 
@@ -292,6 +295,7 @@ func (app *Lbs) status() *StatusResponse {
 				Team:     u.Team,
 				UDP:      isUDP,
 				Platform: b.Platform,
+				LobbyID:  b.LobbyID,
 			})
 		}
 		res.Battles = append(res.Battles, battle)
@@ -343,6 +347,8 @@ type ZproxyUser struct {
 	UDP      bool     `json:"udp"`
 	UDPAddrs []string `json:"udp_addrs"`
 	Platform string   `json:"platform"`
+	// LobbyID: in a status, the lobby the user is in or battles from, 0 for none.
+	LobbyID uint16 `json:"-"`
 }
 
 type ZproxyBattle struct {
