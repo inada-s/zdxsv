@@ -88,7 +88,7 @@ func TestMakeStatusPlatforms(t *testing.T) {
 	res := &StatusResponse{
 		LobbyUsers: []ZproxyUser{
 			{UserID: "AAAAAA", Platform: PlatformConsole},
-			{UserID: "BBBBBB", Platform: PlatformEmu, UDP: true},
+			{UserID: "BBBBBB", Platform: PlatformEmu, UDP: true, LobbyID: 3},
 			{UserID: "CCCCCC"}, // no platform: a console
 			{UserID: "DDDDDD", Platform: PlatformEmu},
 		},
@@ -107,7 +107,7 @@ func TestMakeStatusPlatforms(t *testing.T) {
 	if c := s.Platforms[PlatformEmu]; c.LobbyUserCount != 2 || c.BattleUserCount != 1 {
 		t.Errorf("emulator %+v", *c)
 	}
-	if s.LobbyUsers[1].UDP != "○" || s.LobbyUsers[2].Platform != PlatformConsole {
+	if s.LobbyUsers[1].UDP != "○" || s.LobbyUsers[1].LobbyID != 3 || s.LobbyUsers[2].Platform != PlatformConsole || s.LobbyUsers[2].LobbyID != 0 {
 		t.Errorf("users %+v", s.LobbyUsers)
 	}
 }
@@ -116,7 +116,7 @@ func TestAPIStatus(t *testing.T) {
 	calls := 0
 	h := &APIHandler{Status: func() *StatusResponse {
 		calls++
-		return &StatusResponse{LobbyUsers: []ZproxyUser{{UserID: "AAAAAA"}, {UserID: "BBBBBB"}}}
+		return &StatusResponse{LobbyUsers: []ZproxyUser{{UserID: "AAAAAA", LobbyID: 2}, {UserID: "BBBBBB"}}}
 	}}
 	get := func() *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
@@ -135,7 +135,7 @@ func TestAPIStatus(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err, w.Body.String())
 	}
-	if len(body.LobbyUsers) != 2 || body.Platforms[PlatformConsole].LobbyUserCount != 2 || body.NowDate == "" {
+	if len(body.LobbyUsers) != 2 || body.LobbyUsers[0].LobbyID != 2 || body.Platforms[PlatformConsole].LobbyUserCount != 2 || body.NowDate == "" {
 		t.Errorf("body %s", w.Body.String())
 	}
 	// a second request within statusMaxAge reuses the answer

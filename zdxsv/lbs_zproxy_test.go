@@ -221,7 +221,7 @@ func TestZproxyAPIFlow(t *testing.T) {
 	}
 
 	st := app.Status()
-	if len(st.LobbyUsers) != 2 || len(st.Battles) != 0 {
+	if len(st.LobbyUsers) != 2 || len(st.Battles) != 0 || st.LobbyUsers[0].LobbyID != 2 || st.LobbyUsers[1].LobbyID != 2 {
 		t.Errorf("status in lobby: %+v", st)
 	}
 	if res := api.battleInfo(t, p0.ac.SessionID); res.Result {
@@ -269,7 +269,7 @@ func TestZproxyAPIFlow(t *testing.T) {
 	if len(st.LobbyUsers) != 0 || len(st.Battles) != 1 {
 		t.Fatalf("status in battle: %+v", st)
 	}
-	if b := st.Battles[0]; len(b.Users) != 2 || !reflect.DeepEqual(b.AeugIDs, []string{p0.userID}) || !reflect.DeepEqual(b.TitansIDs, []string{p1.userID}) {
+	if b := st.Battles[0]; len(b.Users) != 2 || b.Users[0].LobbyID != 2 || !reflect.DeepEqual(b.AeugIDs, []string{p0.userID}) || !reflect.DeepEqual(b.TitansIDs, []string{p1.userID}) {
 		t.Errorf("status battle %+v", b)
 	}
 
@@ -298,6 +298,9 @@ func TestStatusPlatform(t *testing.T) {
 	}
 	if got["AAAAAA"] != PlatformConsole || got["BBBBBB"] != PlatformEmu {
 		t.Errorf("lobby platforms %v", got)
+	}
+	if u := res.LobbyUsers[0]; u.LobbyID != 0 {
+		t.Errorf("user in no lobby: lobby %d", u.LobbyID)
 	}
 	if len(res.Battles) != 1 || res.Battles[0].Platform != PlatformEmu ||
 		len(res.Battles[0].Users) != 1 || res.Battles[0].Users[0].Platform != PlatformEmu {

@@ -159,6 +159,7 @@ aside { padding-top: 28px; }
 
 .z-user-id { color: gold; font-family: Consolas, monospace; white-space: nowrap; }
 .z-user-name { color: darkorange; }
+.panel td.z-lobby { color: var(--muted); font-size: 12px; text-align: left; padding-top: 4px; border-bottom: 1px solid var(--line); }
 .badge { background: #2f6fb0; color: #fff; font-size: 11px; padding: 0 5px; border-radius: 3px; }
 
 iframe.discord { width: 100%; height: 500px; border: 0; }
