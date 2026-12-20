@@ -670,6 +670,8 @@ const (
 	updateTimeout                   = 2 * time.Minute
 	interactionBodyMax              = 1 << 20
 	signatureMaxAge                 = 5 * time.Minute
+	discordEditTries                = 6
+	defaultDiscordEditRetryDelay    = 500 * time.Millisecond
 	defaultDiscordAPIURL            = "https://discord.com/api/v10"
 	discordSignatureHeader          = "X-Signature-Ed25519"
 	discordSignatureTimestampHeader = "X-Signature-Timestamp"
@@ -686,6 +688,8 @@ type Discord struct {
 	// APIURL replaces https://discord.com/api/v10, for tests.
 	APIURL string
 	Client *http.Client
+	// EditRetryDelay replaces the wait before the edit of the answer is tried again, for tests.
+	EditRetryDelay time.Duration
 
 	running sync.Mutex
 	wg      sync.WaitGroup
@@ -776,6 +780,9 @@ func (d *Discord) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		"type": responseDeferredChannelMessage,
 		"data": map[string]interface{}{"flags": messageFlagEphemeral},
 	})
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
 }
 
 // Wait returns when the commands started so far have finished.
@@ -823,24 +830,43 @@ func (d *Discord) editOriginal(ctx context.Context, in *interaction, msg string)
 		api = defaultDiscordAPIURL
 	}
 	u := api + "/webhooks/" + url.PathEscape(in.ApplicationID) + "/" + url.PathEscape(in.Token) + "/messages/@original"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, u, bytes.NewReader(body))
-	if err != nil {
-		logger.Error("discord edit message failed", zap.Error(err))
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
 	client := d.Client
 	if client == nil {
 		client = http.DefaultClient
 	}
-	res, err := client.Do(req)
-	if err != nil {
-		logger.Error("discord edit message failed", zap.Error(err))
-		return
+	delay := d.EditRetryDelay
+	if delay == 0 {
+		delay = defaultDiscordEditRetryDelay
 	}
-	res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		logger.Error("discord edit message failed", zap.String("status", res.Status))
+	// Discord answers 404 until it has taken the deferred answer, which a quick command can outrun.
+	for try := 1; ; try++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPatch, u, bytes.NewReader(body))
+		if err != nil {
+			logger.Error("discord edit message failed", zap.Error(err))
+			return
+		}
+		req.Header.Set("Content-Type", "application/json")
+		res, err := client.Do(req)
+		if err != nil {
+			logger.Error("discord edit message failed", zap.Error(err))
+			return
+		}
+		reason, _ := io.ReadAll(io.LimitReader(res.Body, 300))
+		res.Body.Close()
+		if res.StatusCode == http.StatusOK {
+			return
+		}
+		if res.StatusCode != http.StatusNotFound || try == discordEditTries {
+			logger.Error("discord edit message failed", zap.String("status", res.Status), zap.ByteString("body", reason), zap.Int("try", try))
+			return
+		}
+		logger.Info("discord edit message: not found yet", zap.ByteString("body", reason), zap.Int("try", try))
+		select {
+		case <-ctx.Done():
+			logger.Error("discord edit message failed", zap.Error(ctx.Err()))
+			return
+		case <-time.After(delay):
+		}
 	}
 }
 

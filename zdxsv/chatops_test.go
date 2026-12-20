@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -46,11 +47,17 @@ func (f *fakeSheets) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 type fakeDiscordAPI struct {
 	edits chan string
+	// notFound is the number of edits still answered 404.
+	notFound atomic.Int32
 }
 
 func (f *fakeDiscordAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPatch || r.URL.Path != "/webhooks/app-id/itoken/messages/@original" {
 		http.NotFound(w, r)
+		return
+	}
+	if f.notFound.Add(-1) >= 0 {
+		http.Error(w, `{"message": "Unknown Webhook", "code": 10015}`, http.StatusNotFound)
 		return
 	}
 	var m struct{ Content string }
@@ -63,6 +70,7 @@ type chatopsRig struct {
 	key    ed25519.PrivateKey
 	api    *httptest.Server
 	sheets *fakeSheets
+	dapi   *fakeDiscordAPI
 	edits  chan string
 	d      *Discord
 }
@@ -78,14 +86,15 @@ func newChatopsRig(t *testing.T) *chatopsRig {
 	t.Cleanup(ds.Close)
 	updater := &MasterUpdater{Sheet: &Spreadsheet{ID: "sheet-id", BaseURL: ss.URL}}
 	d := &Discord{
-		PublicKey: pub,
-		Allow:     map[string]bool{"ops-role": true, "ops-user": true},
-		Commands:  MasterCommands(updater.Sheet.(*Spreadsheet), updater),
-		APIURL:    ds.URL,
+		PublicKey:      pub,
+		Allow:          map[string]bool{"ops-role": true, "ops-user": true},
+		Commands:       MasterCommands(updater.Sheet.(*Spreadsheet), updater),
+		APIURL:         ds.URL,
+		EditRetryDelay: time.Millisecond,
 	}
 	api := httptest.NewServer(d)
 	t.Cleanup(api.Close)
-	return &chatopsRig{t: t, key: key, api: api, sheets: sheets, edits: dapi.edits, d: d}
+	return &chatopsRig{t: t, key: key, api: api, sheets: sheets, dapi: dapi, edits: dapi.edits, d: d}
 }
 
 func (r *chatopsRig) post(body string, sign bool) (int, map[string]interface{}) {
@@ -509,6 +518,28 @@ func TestOpMaster(t *testing.T) {
 	r := newChatopsRig(t)
 	if got := r.runCommand("op master", "someone", "ops-role"); got != "https://docs.google.com/spreadsheets/d/sheet-id" {
 		t.Fatalf("op master: %q", got)
+	}
+}
+
+func TestDiscordEditBeforeAnswer(t *testing.T) {
+	r := newChatopsRig(t)
+	const link = "https://docs.google.com/spreadsheets/d/sheet-id"
+	r.dapi.notFound.Store(discordEditTries - 1)
+	if got := r.runCommand("op master", "ops-user"); got != link {
+		t.Fatalf("after %d refusals: %q", discordEditTries-1, got)
+	}
+
+	r.dapi.notFound.Store(discordEditTries)
+	if code, _ := r.post(command("op master", "ops-user"), true); code != http.StatusOK {
+		t.Fatalf("answer %d", code)
+	}
+	r.d.Wait()
+	if len(r.edits) != 0 {
+		t.Fatalf("edit went through after %d refusals", discordEditTries)
+	}
+	r.dapi.notFound.Store(0)
+	if got := r.runCommand("op master", "ops-user"); got != link {
+		t.Fatalf("command after one that gave up: %q", got)
 	}
 }
 
